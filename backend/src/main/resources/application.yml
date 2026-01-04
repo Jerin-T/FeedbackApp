@@ -1,0 +1,36 @@
+
+server:
+  port: 8080
+
+frontend:
+  url: http://localhost:5173
+
+jwt:
+  secret: this_is_a_very_secure_jwt_secret_key_123456
+  expiration: 3600000
+
+ai:
+  service:
+    url: http://localhost:8000
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/feedback_app
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+internal:
+  key: internal-secret-key-123456
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

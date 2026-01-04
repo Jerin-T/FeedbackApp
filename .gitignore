@@ -1,0 +1,26 @@
+# General
+.DS_Store
+*.log
+.vscode/
+.idea/
+
+# Frontend (Node)
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Backend (Java/Maven)
+backend/target/
+backend/classes/
+backend/*.jar
+backend/*.war
+
+# AI Service (Python)
+ai-service/__pycache__/
+ai-service/*.py[cod]
+ai-service/venv/
+ai-service/.venv/
+ai-service/.pytest_cache/
+# Large model files
+*.gguf
