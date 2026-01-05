@@ -1,40 +1,34 @@
-# FeedbackApp AI Service
+# FeedbackApp - AI Service
 
-A FastAPI-based microservice that uses a local LLM (DeepSeek Coder) and heuristic rules to analyze code and error logs.
-
-## Features
-- **Local LLM**: Uses `deepseek-coder-1.3b-instruct` via `llama-cpp-python` for offline, privacy-focused analysis.
-- **Heuristic Engine**: Instantly detects common issues like "Division by Zero" using regex patterns (0.001s latency).
-- **Smart Suggestions**: Provides text-based actionable advice and specific code snippets for common heuristic errors (e.g., "Division by Zero").
-- **Detailed Explanations**: Provides root causes and actionable suggestions.
+This microservice handles the "intelligence" part of the platform. It runs a local LLM to analyze code errors and provides fixes.
 
 ## Tech Stack
-- **Framework**: FastAPI
-- **Inference**: `llama-cpp-python` (GGUF format)
-- **Model**: DeepSeek Coder 1.3B (Quantized)
+*   **FastAPI**: For the HTTP API.
+*   **Llama.cpp**: To run the LLM efficiently on consumer hardware (CPU/GPU).
+*   **DeepSeek Coder**: The specific model model we use (1.3B parameter version).
+*   **Python AST**: For fast syntax checking and security validation of Python code.
 
-## Prerequisites
-- **Python 3.12** (Critical: `llama-cpp-python` wheels are often pre-built for 3.12 on Windows. Older versions may require Visual Studio Build Tools).
-- **RAM**: ~2GB for the 1.3B quantized model.
+## Setup & Run
 
-## Installation & Running
+### Prerequisites
+*   Python 3.12 (Highly recommended for Windows compatibility with `llama-cpp-python`).
+*   Example: `python --version` should be `3.12.x`.
 
-1. **Install Dependencies**:
-   It is recommended to use a virtual environment or your global Python 3.12 installation.
-   ```bash
-   pip install -r requirements.txt
-   ```
-   *Note: If `llama-cpp-python` fails to install, ensure you have Python 3.12 or install the C++ Build Tools.*
+### Installation
+1.  **Install Dependencies**:
+    ```bash
+    pip install -r requirements.txt
+    ```
+    *Troubleshooting*: If `llama-cpp-python` fails to install, you might need the "Desktop development with C++" workload installed in Visual Studio.
 
-2. **Download the Model**:
-   Run the downloader script to fetch the GGUF model:
-   ```bash
-   python app/ml/downloader.py
-   ```
+2.  **Download Model**:
+    We use a downloader script to fetch the model file (`.gguf`) automatically.
+    ```bash
+    python app/ml/downloader.py
+    ```
 
-3. **Run the Service**:
-   ```bash
-   python -m uvicorn app.main:app --reload --port 8000
-   ```
-
-The service will be available at `http://localhost:8000`.
+### Run
+```bash
+python -m uvicorn app.main:app --reload --port 8000
+```
+Documentation is available at `http://localhost:8000/docs`.

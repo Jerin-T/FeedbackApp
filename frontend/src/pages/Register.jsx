@@ -23,7 +23,7 @@ export default function Register() {
 
         try {
             await register(username, password);
-            // On success, redirect to login with a success message (optional, or just redirect)
+            // On success, redirect to login with a success message
             navigate("/login");
         } catch (err) {
             console.error("Registration error:", err);

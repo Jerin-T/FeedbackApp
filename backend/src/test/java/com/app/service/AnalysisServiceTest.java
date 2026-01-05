@@ -24,12 +24,17 @@ public class AnalysisServiceTest {
     @Mock
     private RestTemplate restTemplate;
 
+    @Mock
+    private StaticAnalysisService staticAnalysisService;
+
     @InjectMocks
     private AnalysisService analysisService;
 
     @BeforeEach
     public void setup() {
         MockitoAnnotations.openMocks(this);
+        // Default behavior: AST is secure and has no fixes
+        when(staticAnalysisService.analyze(anyString())).thenReturn(StaticAnalysisService.AnalysisResult.secure());
     }
 
     @Test
@@ -81,5 +86,21 @@ public class AnalysisServiceTest {
 
         assertEquals(mockResult.compilationErrors, response.get("compilationErrors"));
         assertEquals(mockAiResponse, response.get("aiAnalysis"));
+    }
+
+    @Test
+    public void testAnalyzeSecurityBlock() {
+        AnalysisRequest request = new AnalysisRequest();
+        request.setContent("System.exit(0);");
+
+        StaticAnalysisService.AnalysisResult mockResult = StaticAnalysisService.AnalysisResult
+                .failed(List.of("Security Violation"));
+        when(staticAnalysisService.analyze(anyString())).thenReturn(mockResult);
+
+        Map<String, Object> response = (Map<String, Object>) analysisService.analyze(request);
+
+        Map<String, Object> aiAnalysis = (Map<String, Object>) response.get("aiAnalysis");
+        assertEquals("HIGH", aiAnalysis.get("severity"));
+        assertEquals("Security Policy Violation", aiAnalysis.get("rootCause"));
     }
 }

@@ -1,38 +1,26 @@
-# FeedbackApp Frontend
+# FeedbackApp - Frontend
 
-A modern, minimalist React application built with Vite and Tailwind CSS v4, aimed at providing a seamless AI-powered code analysis experience.
+The web interface for FeedbackApp. It provides a simple IDE-like experience where you can write code, run it, and see analysis results.
 
 ## Features
-- **Modern UI**: Dark "slate & indigo" theme with glassmorphism effects.
-- **Monaco Editor**: Integrated code editor for a realistic IDE experience.
-- **Real-time Feedback**: Displays syntax errors and AI-driven analysis results (Severity, Root Cause, Detailed Explanation, and Actionable Suggestions).
-- **Responsive Layout**: Works across devices.
+*   **Code Editor**: Uses Monaco Editor (the same editor used in VS Code) for syntax highlighting.
+*   **Real-time Analysis**: Shows execution output, error logs, and AI-generated suggestions side-by-side.
+*   **Dual Language**: Toggle between Java and Python modes.
 
-## Tech Stack
-- **Framework**: React 18 + Vite
-- **Styling**: Tailwind CSS v4.0 (using `@tailwindcss/vite`)
-- **Editor**: `@monaco-editor/react`
-- **Routing**: `react-router-dom`
+## Setup & Run
 
-## Prerequisites
-- Node.js (v18 or higher)
-- npm
+### Prerequisites
+*   Node.js 18+
+*   npm
 
-## Installation & Running
+### Development
+```bash
+npm install
+npm run dev
+```
+The UI will be available at `http://localhost:5173`.
 
-1. **Install Dependencies**:
-   ```bash
-   npm install
-   ```
-
-2. **Run Development Server**:
-   ```bash
-   npm run dev
-   ```
-
-3. **Build for Production**:
-   ```bash
-   npm run build
-   ```
-
-The application will be available at `http://localhost:5173`.
+### Production Build
+```bash
+npm run build
+```

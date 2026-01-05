@@ -119,7 +119,7 @@ public class CompilerService {
                                 .collect(Collectors.toList()));
             }
 
-            // Compilation Succeeded - Execute it
+            // Compilation Succeeded
             return runCode(tempDir, className);
 
         } finally {

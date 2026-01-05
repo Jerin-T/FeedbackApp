@@ -22,23 +22,71 @@ public class AnalysisService {
         private final String aiServiceUrl;
         private final String internalKey;
         private final CompilerService compilerService;
+        private final StaticAnalysisService staticAnalysisService;
 
         public AnalysisService(
                         RestTemplate restTemplate,
                         @Value("${ai.service.url}") String aiServiceUrl,
                         @Value("${internal.key}") String internalKey,
-                        CompilerService compilerService) {
+                        CompilerService compilerService,
+                        StaticAnalysisService staticAnalysisService) {
                 this.restTemplate = restTemplate;
                 this.aiServiceUrl = aiServiceUrl;
                 this.internalKey = internalKey;
                 this.compilerService = compilerService;
+                this.staticAnalysisService = staticAnalysisService;
         }
 
         public Object analyze(AnalysisRequest request) {
-                logger.info("Received analysis request. Length: {}",
+                logger.info("Received analysis request. Language: {}, Length: {}",
+                                request.getLanguage(),
                                 request.getContent() != null ? request.getContent().length() : 0);
 
-                // 1. Run Compiler & Execution
+                if ("python".equalsIgnoreCase(request.getLanguage())) {
+                        logger.info("Processing Python request via AI Service.");
+                        Object aiResponse = callAiService(request.getContent(), "python");
+
+                        if (aiResponse instanceof Map) {
+                                Map<String, Object> responseMap = (Map<String, Object>) aiResponse;
+                                if (responseMap.containsKey("executionOutput")) {
+                                        logger.info("Result source: BACKEND (Python Execution)");
+                                        return responseMap;
+                                }
+                        }
+
+                        logger.info("Result source: AI SERVICE");
+                        return Map.of(
+                                        "compilationErrors", java.util.Collections.emptyList(),
+                                        "executionOutput", "",
+                                        "aiAnalysis", aiResponse != null ? aiResponse : "No result");
+                }
+
+                // 0. Static Analysis (AST) - Security & Auto-Fix
+                StaticAnalysisService.AnalysisResult astResult = staticAnalysisService.analyze(request.getContent());
+
+                if (!astResult.isSecure) {
+                        logger.warn("Request blocked by Static Analysis.");
+                        return Map.of(
+                                        "compilationErrors", java.util.Collections.emptyList(),
+                                        "aiAnalysis", Map.of(
+                                                        "severity", "HIGH",
+                                                        "rootCause", "Security Policy Violation",
+                                                        "explanation", "Your code contains prohibited patterns.",
+                                                        "suggestion", String.join("\n", astResult.securityViolations)));
+                }
+
+                if (astResult.hasAutoFixes) {
+                        logger.info("Returning Auto-Fix from Static Analysis.");
+                        return Map.of(
+                                        "compilationErrors", java.util.Collections.emptyList(),
+                                        "aiAnalysis", Map.of(
+                                                        "severity", "LOW",
+                                                        "rootCause", "Code Quality Issue (Auto-Fixed)",
+                                                        "explanation", astResult.fixReason,
+                                                        "correctedCode", astResult.fixedCode));
+                }
+
+                // 1. Run Compiler & Execution (Java)
                 CompilerService.ExecutionResult result = compilerService.execute(request.getContent());
 
                 // CASE A: Compilation Failed
@@ -56,9 +104,9 @@ public class AnalysisService {
                                                 "aiAnalysis", heuristicResult);
                         }
 
-                        // Fallback to AI (Slow Path)
+                        // Fallback to AI
                         logger.info("No heuristic match. Falling back to AI analysis...");
-                        Object aiResult = callAiService(errorContext);
+                        Object aiResult = callAiService(errorContext, "java");
 
                         logger.info("Result source: AI SERVICE");
                         return Map.of(
@@ -66,7 +114,7 @@ public class AnalysisService {
                                         "aiAnalysis", aiResult);
                 }
 
-                // CASE B: Execution Succeeded (Fast Path ⚡)
+                // CASE B: Execution Succeeded
                 if (result.executionSuccess) {
                         logger.info("Result source: BACKEND (Execution)");
                         return Map.of(
@@ -74,7 +122,7 @@ public class AnalysisService {
                                         "executionOutput", result.output != null ? result.output : "");
                 }
 
-                // CASE C: Runtime Error (Slow Path 🐢 -> Call AI)
+                // CASE C: Runtime Error
                 // Short-circuit for Timeouts to avoid AI wait
                 if (result.error != null && result.error.contains("Execution timed out")) {
                         logger.info("Result source: BACKEND (Timeout)");
@@ -93,7 +141,7 @@ public class AnalysisService {
                 // Use stderr (stack trace) as the input for AI
                 logger.info("Runtime error detected. Calling AI for analysis...");
                 String errorContext = "Code:\n" + request.getContent() + "\n\nRuntime Error:\n" + result.error;
-                Object aiResult = callAiService(errorContext);
+                Object aiResult = callAiService(errorContext, "java");
 
                 logger.info("Result source: AI SERVICE");
                 return Map.of(
@@ -103,7 +151,7 @@ public class AnalysisService {
                                 "aiAnalysis", aiResult != null ? aiResult : "No result");
         }
 
-        private Object callAiService(String content) {
+        private Object callAiService(String content, String language) {
                 try {
                         HttpHeaders headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -111,7 +159,8 @@ public class AnalysisService {
 
                         Map<String, Object> payload = Map.of(
                                         "content", content,
-                                        "type", "log");
+                                        "type", "log",
+                                        "language", language);
 
                         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, headers);
 
@@ -144,8 +193,7 @@ public class AnalysisService {
                                 String[] codeLines = code.split("\\r?\\n", -1);
                                 if (lineNum > 0 && lineNum <= codeLines.length) {
                                         String targetLine = codeLines[lineNum - 1];
-                                        // If the reported line already has a semicolon, the missing one is likely
-                                        // on the previous line (common with wrapped statements)
+                                        // If the reported line already has a semicolon, the missing one is likely on the previous line
                                         if (targetLine.trim().endsWith(";") && lineNum > 1) {
                                                 lineNum--;
                                                 targetLine = codeLines[lineNum - 1];
@@ -168,7 +216,7 @@ public class AnalysisService {
                                 }
                         }
 
-                        // Statement Outside Method (Common beginner mistake)
+                        // Statement Outside Method
                         // Compiler usually says "<identifier> expected" or "illegal start of type" when
                         // it sees statements at class level
                         if (error.contains("<identifier> expected") || error.contains("illegal start of type"))
@@ -193,7 +241,7 @@ public class AnalysisService {
                                                                 "correctedCode",
                                                                 "public static void main(String[] args) {\n    "
                                                                                 + targetLine
-                                                                                + "\n}" // Rough suggestion to wrap it
+                                                                                + "\n}"
                                                 );
                                         }
                                 }
@@ -226,14 +274,13 @@ public class AnalysisService {
                         }
                 }
 
-                // Variable heuristics (can be multi-token, so we keep the combined check)
+                // Variable heuristics
                 if (combinedErrors.contains("cannot find symbol") && combinedErrors.contains("variable")) {
                         java.util.regex.Matcher m = java.util.regex.Pattern.compile("variable\\s+(\\w+)")
                                         .matcher(combinedErrors);
                         if (m.find()) {
                                 String varName = m.group(1);
                                 logger.debug("Heuristic: Found possible undeclared variable '{}'", varName);
-                                // Safer: only fix if we find an assignment pattern 'var = ...'
                                 String assignmentPattern = "\\b" + varName + "\\s*=[^=]";
                                 if (java.util.regex.Pattern.compile(assignmentPattern).matcher(code).find()) {
                                         logger.debug("Heuristic: Match found for assignment of '{}'", varName);

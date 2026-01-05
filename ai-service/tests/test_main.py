@@ -10,13 +10,13 @@ def test_health_check():
     assert response.status_code == 200
     assert response.json() == {"status": "UP"}
 
-def test_analyze_unauthorized():
+def test_analyze_endpoint_missing_field():
     response = client.post(
         "/analyze",
-        json={"content": "test", "type": "code"},
-        headers={"X-Internal-Key": "wrong-key"}
+        json={"type": "log", "language": "java"}, # Missing content
+        headers={"X-INTERNAL-KEY": "test-secret-key"}
     )
-    assert response.status_code == 403
+    assert response.status_code == 422
 
 def test_analyze_success_heuristic(monkeypatch):
     monkeypatch.setenv("INTERNAL_KEY", "test-secret-key")

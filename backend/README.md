@@ -1,31 +1,23 @@
-# FeedbackApp Backend
+# FeedbackApp - Backend Service
 
-The Spring Boot backend acts as the orchestrator for the FeedbackApp, handling API requests, validating Java syntax, and delegating complex logic analysis to the AI Service.
+This is the main orchestrator for the application. It handles API requests, compiles Java code, and communicates with the AI service when needed.
 
-## Features
-- **Smart Orchestration**: Checks for compilation errors *before* calling the expensive AI service.
-- **Syntax Validation**: Uses the system Java compiler to detect syntax errors (e.g., missing semicolons, invalid class names).
-- **Dynamic Compilation**: Automatically handles `public class` names for compilation.
-- **Resilient Integration**: Gracefully handles AI service unavailability.
-- **Auto-Cleanup**: Uses isolated temporary directories for every compilation request and recursively deletes them to keep the environment clean.
+## What It Does
+*   **Java Compilation**: Compiles and runs Java code in temporary isolated directories.
+*   **Python Execution**: Delegates Python execution to the AI service but manages the request flow.
+*   **AI Routing**: If compilation fails or a runtime error occurs, it packages the error logs and sends them to the AI service for analysis.
 
-## Tech Stack
-- **Framework**: Spring Boot 3.x
-- **Language**: Java 17+
-- **Build Tool**: Maven
+## Setup & Run
 
-## Prerequisites
-- Java Development Kit (JDK) 17 or higher
-- Maven
+### Prerequisites
+*   Java JDK 17+
+*   Maven
 
-## Installation & Running
+### Running Locally
+```bash
+mvn spring-boot:run
+```
+The server will start on `http://localhost:8080`.
 
-1. **Configure AI Service URL** (Optional):
-   By default, it expects the AI service at `http://localhost:8000`. You can change this in `src/main/resources/application.yml`.
-
-2. **Run the Application**:
-   ```bash
-   mvn spring-boot:run
-   ```
-
-The backend will start on port `8080`.
+### Configuration
+The app listens for the AI service at `http://localhost:8000` by default. You can change this in `src/main/resources/application.properties` (or `application.yml`) if your setup is different.
