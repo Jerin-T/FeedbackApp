@@ -10,7 +10,6 @@ const axiosInstance = Axios.create({
 axiosInstance.interceptors.request.use((config) => {
     const token = localStorage.getItem("token");
 
-    // ⛔ DO NOT attach token for login
     if (token && !config.url.includes("/auth/login")) {
         config.headers.Authorization = `Bearer ${token}`;
     }

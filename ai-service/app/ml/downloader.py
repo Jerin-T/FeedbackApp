@@ -10,7 +10,7 @@ def download_model():
         print(f" Model already exists at {MODEL_PATH}")
         return
 
-    print(f"⬇️ Downloading DeepSeek-Coder 1.3B (approx 800MB)...")
+    print(f"⬇Downloading DeepSeek-Coder 1.3B (approx 800MB)...")
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
     
     response = requests.get(MODEL_URL, stream=True)

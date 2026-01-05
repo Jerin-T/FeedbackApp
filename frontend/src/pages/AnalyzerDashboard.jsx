@@ -6,6 +6,7 @@ export default function AnalyzerDashboard() {
     const [input, setInput] = useState("");
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [language, setLanguage] = useState("java");
 
     const analyze = async () => {
         if (!input.trim()) {
@@ -19,11 +20,11 @@ export default function AnalyzerDashboard() {
             const res = await axios.post("/api/analyze", {
                 content: input,
                 type: "log_or_code",
+                language: language,
             });
             setResult(res.data);
         } catch (err) {
             console.error(err.response?.data || err.message);
-            // Error handling could be improved with a toast
         } finally {
             setLoading(false);
         }
@@ -59,14 +60,24 @@ export default function AnalyzerDashboard() {
                 {/* Editor Section */}
                 <div className="glass-card overflow-hidden flex flex-col">
                     <div className="bg-slate-900/50 px-4 py-2 border-b border-slate-700/50 flex justify-between items-center">
-                        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Input</span>
+                        <div className="flex items-center gap-3">
+                            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Input</span>
+                            <select
+                                value={language}
+                                onChange={(e) => setLanguage(e.target.value)}
+                                className="bg-slate-800 text-slate-300 text-xs rounded border border-slate-700 px-2 py-1 focus:outline-none focus:border-blue-500"
+                            >
+                                <option value="java">Java</option>
+                                <option value="python">Python</option>
+                            </select>
+                        </div>
                         <span className="text-xs text-slate-500">Monaco Editor</span>
                     </div>
                     <div className="flex-1">
                         <Editor
                             height="100%"
                             theme="vs-dark"
-                            defaultLanguage="java"
+                            language={language}
                             value={input}
                             onChange={(v) => setInput(v || "")}
                             options={{
@@ -148,6 +159,16 @@ export default function AnalyzerDashboard() {
                                                 {result.aiAnalysis.rootCause || "N/A"}
                                             </p>
                                         </div>
+
+                                        {/* Suggestion Section */}
+                                        {result.aiAnalysis.suggestion && (
+                                            <div>
+                                                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Suggestion</h4>
+                                                <p className="text-blue-300 bg-blue-500/10 border border-blue-500/20 p-3 rounded-lg text-sm">
+                                                    {result.aiAnalysis.suggestion}
+                                                </p>
+                                            </div>
+                                        )}
 
                                         <div>
                                             <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Explanation</h4>

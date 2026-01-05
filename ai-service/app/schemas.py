@@ -11,3 +11,4 @@ class PredictionResponse(BaseModel):
 class AnalysisRequest(BaseModel):
     content: str
     type: str
+    language: str = "java"

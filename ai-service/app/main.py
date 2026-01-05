@@ -30,5 +30,5 @@ def analyze(
         logger.warning(f"Forbidden access attempt with key: {x_internal_key}")
         raise HTTPException(status_code=403, detail="Forbidden")
 
-    logger.info(f"Analyzing content of type: {req.type}")
-    return analyze_text(req.content)
+    logger.info(f"Analyzing content of type: {req.type}, language: {req.language}")
+    return analyze_text(req.content, req.language)
